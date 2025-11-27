@@ -5,6 +5,7 @@ use objc::declare::ClassDecl;
 use objc::runtime::{Class, Object, Sel};
 use objc::{msg_send, sel, sel_impl, class};
 use std::sync::Once;
+use std::path::Path;
 
 use crate::hotkeys;
 use crate::permissions;
@@ -72,11 +73,29 @@ unsafe fn create_menu_bar_item(delegate: &mut Object) {
     // Retain the status item so it doesn't get deallocated
     let _: id = msg_send![status_item, retain];
 
-    // Try to load image from bundle resources
+    // Try to load image from bundle resources first
     let bundle: id = msg_send![class!(NSBundle), mainBundle];
     let icon_name = NSString::alloc(nil).init_str("icon");
     let icon_type = NSString::alloc(nil).init_str("png");
-    let image_path: id = msg_send![bundle, pathForResource:icon_name ofType:icon_type];
+    let mut image_path: id = msg_send![bundle, pathForResource:icon_name ofType:icon_type];
+    
+    // If not found in bundle (running directly), try project directory
+    if image_path.is_null() {
+        // Try common locations relative to current working directory
+        let possible_paths = [
+            "resources/icon.png",
+            "icon.png",
+            "../resources/icon.png",
+            "../../resources/icon.png",
+        ];
+        
+        for path_str in possible_paths.iter() {
+            if Path::new(path_str).exists() {
+                image_path = NSString::alloc(nil).init_str(path_str);
+                break;
+            }
+        }
+    }
     
     let mut use_text_fallback = true;
     

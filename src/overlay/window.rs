@@ -1,7 +1,7 @@
 use cocoa::appkit::{NSWindow, NSWindowStyleMask, NSBackingStoreType, NSScreen};
 use cocoa::base::{id, nil, YES, NO};
 use cocoa::foundation::NSRect;
-use objc::{msg_send, sel, sel_impl, class};
+use objc::{msg_send, sel, sel_impl};
 use anyhow::Result;
 use std::sync::atomic::{AtomicBool, Ordering};
 

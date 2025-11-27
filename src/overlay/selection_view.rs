@@ -1,5 +1,4 @@
-use cocoa::appkit::NSView;
-use cocoa::base::{id, nil, YES, NO};
+use cocoa::base::{id, nil, YES};
 use cocoa::foundation::{NSRect, NSPoint, NSSize};
 use objc::declare::ClassDecl;
 use objc::runtime::{Class, Object, Sel};
