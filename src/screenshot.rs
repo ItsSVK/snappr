@@ -16,41 +16,18 @@ static mut PRE_CAPTURED_SCREENSHOT: Option<*mut core_graphics::sys::CGImage> = N
 /// Capture a fullscreen screenshot
 pub unsafe fn capture_fullscreen() -> Result<()> {
     let display = get_display_with_cursor();
+    let bounds = display.bounds();
     
-    // Use CGDisplayCreateImage directly for better compatibility with app bundles
-    // This captures the entire display including all windows
-    extern "C" {
-        fn CGDisplayCreateImage(display_id: u32) -> *mut core_graphics::sys::CGImage;
-    }
-    
-    let cg_image_ptr = CGDisplayCreateImage(display.id);
-    if cg_image_ptr.is_null() {
-        // Fallback to screenshot method if CGDisplayCreateImage fails
-        let bounds = display.bounds();
-        let cg_image = CGDisplay::screenshot(
-            bounds,
-            core_graphics::display::kCGWindowListOptionOnScreenOnly,
-            core_graphics::display::kCGWindowImageDefault,
-            display.id,
-        ).context("Failed to capture screen")?;
-        
-        let png_data = cgimage_to_png(&cg_image)?;
-        storage::save_screenshot(&png_data)?;
-        clipboard::copy_image_to_clipboard(&cg_image)?;
-        return Ok(());
-    }
-    
-    let cg_image = CGImage::from_ptr(cg_image_ptr);
+    let cg_image = CGDisplay::screenshot(
+        bounds,
+        core_graphics::display::kCGWindowListOptionOnScreenOnly,
+        core_graphics::display::kCGWindowImageDefault,
+        display.id,
+    ).context("Failed to capture screen")?;
     
     let png_data = cgimage_to_png(&cg_image)?;
     storage::save_screenshot(&png_data)?;
     clipboard::copy_image_to_clipboard(&cg_image)?;
-    
-    // Release the image created by CGDisplayCreateImage
-    extern "C" {
-        fn CGImageRelease(image: *mut core_graphics::sys::CGImage);
-    }
-    CGImageRelease(cg_image_ptr);
     
     Ok(())
 }
@@ -58,49 +35,25 @@ pub unsafe fn capture_fullscreen() -> Result<()> {
 /// Pre-capture the screen before showing overlay (to avoid capturing the overlay itself)
 pub unsafe fn pre_capture_screen() -> Result<()> {
     let display = get_display_with_cursor();
+    let bounds = display.bounds();
     
-    // Use CGDisplayCreateImage directly for better compatibility
-    extern "C" {
-        fn CGDisplayCreateImage(display_id: u32) -> *mut core_graphics::sys::CGImage;
-    }
-    
-    let cg_image_ptr = CGDisplayCreateImage(display.id);
-    if cg_image_ptr.is_null() {
-        // Fallback to screenshot method
-        let bounds = display.bounds();
-        let full_image = CGDisplay::screenshot(
-            bounds,
-            core_graphics::display::kCGWindowListOptionOnScreenOnly,
-            core_graphics::display::kCGWindowImageDefault,
-            display.id,
-        ).context("Failed to pre-capture screen")?;
-        
-        extern "C" {
-            fn CGImageRetain(image: *mut core_graphics::sys::CGImage) -> *mut core_graphics::sys::CGImage;
-        }
-        if let Some(old_ptr) = PRE_CAPTURED_SCREENSHOT {
-            extern "C" {
-                fn CGImageRelease(image: *mut core_graphics::sys::CGImage);
-            }
-            CGImageRelease(old_ptr);
-        }
-        PRE_CAPTURED_SCREENSHOT = Some(CGImageRetain(full_image.as_ptr()));
-        return Ok(());
-    }
+    let full_image = CGDisplay::screenshot(
+        bounds,
+        core_graphics::display::kCGWindowListOptionOnScreenOnly,
+        core_graphics::display::kCGWindowImageDefault,
+        display.id,
+    ).context("Failed to pre-capture screen")?;
     
     extern "C" {
-        fn CGImageRetain(image: *mut core_graphics::sys::CGImage) -> *mut core_graphics::sys::CGImage;
         fn CGImageRelease(image: *mut core_graphics::sys::CGImage);
+        fn CGImageRetain(image: *mut core_graphics::sys::CGImage) -> *mut core_graphics::sys::CGImage;
     }
-    
-    // Retain the image so we can use it later
-    let retained_ptr = CGImageRetain(cg_image_ptr);
     
     if let Some(old_ptr) = PRE_CAPTURED_SCREENSHOT {
         CGImageRelease(old_ptr);
     }
     
-    PRE_CAPTURED_SCREENSHOT = Some(retained_ptr);
+    PRE_CAPTURED_SCREENSHOT = Some(CGImageRetain(full_image.as_ptr()));
     Ok(())
 }
 

@@ -6,21 +6,10 @@ use anyhow::Result;
 
 /// Check if screen recording permission is granted
 pub unsafe fn check_screen_recording_permission() -> bool {
-    // Use CGPreflightScreenCaptureAccess (available on macOS 10.15+)
-    // This is the proper way to check permission without triggering prompts
-    extern "C" {
-        fn CGPreflightScreenCaptureAccess() -> bool;
-    }
-    
-    // Check using the public API
-    let has_permission = CGPreflightScreenCaptureAccess();
-    if has_permission {
-        return true;
-    }
-    
-    // Fallback: try to capture a small area to test permission
-    // This will return false if permission is not granted
-    CGDisplay::screenshot_permission_check()
+    // CGPreflightScreenCaptureAccess checks if we have permission
+    // This is a private API but commonly used
+    let has_permission = CGDisplay::screenshot_permission_check();
+    has_permission
 }
 
 /// Request screen recording permission

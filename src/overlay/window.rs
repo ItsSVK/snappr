@@ -3,24 +3,21 @@ use cocoa::base::{id, nil, YES, NO};
 use cocoa::foundation::NSRect;
 use objc::{msg_send, sel, sel_impl, class};
 use anyhow::Result;
-use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::selection_view;
 
-// Track the active overlay window to prevent multiple overlays
-static ACTIVE_OVERLAY: AtomicPtr<std::ffi::c_void> = AtomicPtr::new(std::ptr::null_mut());
+// Track if an overlay is currently active
+static OVERLAY_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 /// Create and show the transparent selection overlay window
 pub unsafe fn create_and_show_overlay() -> Result<()> {
-    // Check if an overlay is already active
-    let existing_overlay = ACTIVE_OVERLAY.load(Ordering::Acquire);
-    if !existing_overlay.is_null() {
-        // Close the existing overlay first
-        let window: id = existing_overlay as id;
-        let _: () = msg_send![window, orderOut: nil];
-        let _: () = msg_send![window, close];
-        ACTIVE_OVERLAY.store(std::ptr::null_mut(), Ordering::Release);
+    // Use compare_and_swap to atomically check and set the flag
+    // This prevents race conditions where multiple calls pass the check
+    if OVERLAY_ACTIVE.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
+        return Ok(()); // Overlay already active, don't create another
     }
+    
     // Get the main screen frame
     let screen: id = NSScreen::mainScreen(nil);
     let screen_frame: NSRect = msg_send![screen, frame];
@@ -51,18 +48,10 @@ pub unsafe fn create_and_show_overlay() -> Result<()> {
     let _: () = msg_send![window, makeKeyAndOrderFront: nil];
     let _: () = msg_send![window, orderFrontRegardless];
     
-    // Store the window pointer to track it
-    ACTIVE_OVERLAY.store(window as *mut std::ffi::c_void, Ordering::Release);
-    
     Ok(())
 }
 
-/// Close the active overlay window (called when selection is complete or cancelled)
-pub unsafe fn close_active_overlay() {
-    let overlay_ptr = ACTIVE_OVERLAY.swap(std::ptr::null_mut(), Ordering::AcqRel);
-    if !overlay_ptr.is_null() {
-        let window: id = overlay_ptr as id;
-        let _: () = msg_send![window, orderOut: nil];
-        let _: () = msg_send![window, close];
-    }
+/// Mark overlay as inactive (called when overlay is closed)
+pub unsafe fn mark_overlay_inactive() {
+    OVERLAY_ACTIVE.store(false, Ordering::Release);
 }

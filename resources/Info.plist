@@ -28,9 +28,5 @@
     <string>Snappr needs to register global hotkeys for screenshot capture.</string>
     <key>NSScreenCaptureDescription</key>
     <string>Snappr needs screen recording permission to capture screenshots.</string>
-    <key>LSBackgroundOnly</key>
-    <false/>
-    <key>LSUIElement</key>
-    <true/>
 </dict>
 </plist>

@@ -1,9 +1,6 @@
 pub mod window;
 pub mod selection_view;
 
-// Re-export close function for external use (e.g., ESC key to cancel)
-pub use window::close_active_overlay;
-
 use anyhow::Result;
 use crate::screenshot;
 

@@ -67,6 +67,11 @@ unsafe fn get_selection_view_class() -> &'static Class {
             accepts_first_responder as extern "C" fn(&Object, Sel) -> bool,
         );
         
+        decl.add_method(
+            sel!(keyDown:),
+            key_down as extern "C" fn(&mut Object, Sel, id),
+        );
+        
         CLASS = Some(decl.register());
     });
     
@@ -114,6 +119,9 @@ extern "C" fn mouse_up(this: &mut Object, _sel: Sel, event: id) {
                 SELECTION_END.1,
             );
             
+            // Get the window and hide it BEFORE taking screenshot
+            let window: id = msg_send![this, window];
+            
             // Only capture if there's a meaningful selection (at least 5x5 pixels)
             if width > 5.0 && height > 5.0 {
                 // Get screen height for coordinate conversion
@@ -123,15 +131,17 @@ extern "C" fn mouse_up(this: &mut Object, _sel: Sel, event: id) {
                 // Convert coordinates (macOS has origin at bottom-left)
                 let screen_y = screen_frame.size.height - y - height;
                 
-                // Close the overlay before capturing
-                window::close_active_overlay();
+                let _: () = msg_send![window, orderOut: nil];
+                let _: () = msg_send![window, close];
+                window::mark_overlay_inactive();
                 
                 if let Err(e) = screenshot::capture_area(x, screen_y, width, height) {
                     eprintln!("Failed to capture area: {}", e);
                 }
             } else {
-                // Selection too small, just close the overlay
-                window::close_active_overlay();
+                let _: () = msg_send![window, orderOut: nil];
+                let _: () = msg_send![window, close];
+                window::mark_overlay_inactive();
             }
         }
     }
@@ -231,4 +241,20 @@ extern "C" fn accepts_first_responder(_this: &Object, _sel: Sel) -> bool {
 /// Make view opaque so the dim overlay is visible
 extern "C" fn is_opaque(_this: &Object, _sel: Sel) -> bool {
     true
+}
+
+/// Handle key down events (for Escape key to cancel)
+extern "C" fn key_down(this: &mut Object, _sel: Sel, event: id) {
+    unsafe {
+        // Get key code from NSEvent (Escape key = 53)
+        let key_code: u16 = msg_send![event, keyCode];
+        
+        if key_code == 53 { // Escape key
+            let window: id = msg_send![this, window];
+            let _: () = msg_send![window, orderOut: nil];
+            let _: () = msg_send![window, close];
+            window::mark_overlay_inactive();
+            IS_SELECTING = false;
+        }
+    }
 }

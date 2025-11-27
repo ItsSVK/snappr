@@ -1,5 +1,5 @@
 use cocoa::appkit::{NSApp, NSMenu, NSMenuItem, NSStatusBar, NSVariableStatusItemLength};
-use cocoa::base::{id, nil};
+use cocoa::base::{id, nil, YES};
 use cocoa::foundation::NSString;
 use objc::declare::ClassDecl;
 use objc::runtime::{Class, Object, Sel};
@@ -49,15 +49,9 @@ unsafe fn get_app_delegate_class() -> &'static Class {
 /// Application finished launching - setup everything
 extern "C" fn app_did_finish_launching(this: &mut Object, _sel: Sel, _notification: id) {
     unsafe {
-        // Check screen recording permission (don't request on every launch)
-        // Only show alert if permission is definitely not granted
+        // Check and request screen recording permission
         if !permissions::check_screen_recording_permission() {
-            // Only show alert once, don't keep requesting
-            static mut PERMISSION_ALERT_SHOWN: bool = false;
-            if !PERMISSION_ALERT_SHOWN {
-                let _ = permissions::request_screen_recording_permission();
-                PERMISSION_ALERT_SHOWN = true;
-            }
+            let _ = permissions::request_screen_recording_permission();
         }
         
         // Register global hotkeys
@@ -77,12 +71,36 @@ unsafe fn create_menu_bar_item(delegate: &mut Object) {
     
     // Retain the status item so it doesn't get deallocated
     let _: id = msg_send![status_item, retain];
+
+    // Try to load image from bundle resources
+    let bundle: id = msg_send![class!(NSBundle), mainBundle];
+    let icon_name = NSString::alloc(nil).init_str("icon");
+    let icon_type = NSString::alloc(nil).init_str("png");
+    let image_path: id = msg_send![bundle, pathForResource:icon_name ofType:icon_type];
     
-    // Set the icon/title - using text instead of emoji for better compatibility
-    let title = NSString::alloc(nil);
-    let title = NSString::init_str(title, "Snappr");
-    let button: id = msg_send![status_item, button];
-    let _: () = msg_send![button, setTitle: title];
+    let mut use_text_fallback = true;
+    
+    if !image_path.is_null() {
+        // Image found - try to load it
+        let image: id = msg_send![class!(NSImage), alloc];
+        let image: id = msg_send![image, initWithContentsOfFile: image_path];
+        if !image.is_null() {
+            // Resize image to menu bar size (standard is 18-22 points)
+            let size = cocoa::foundation::NSSize::new(22.0, 22.0);
+            let _: () = msg_send![image, setSize: size];
+            let _: () = msg_send![image, setTemplate: YES];
+            let _: () = msg_send![status_item, setImage: image];
+            use_text_fallback = false;
+        }
+    }
+    
+    // Fallback to text if image not found or loading failed
+    if use_text_fallback {
+        let button: id = msg_send![status_item, button];
+        let title = NSString::alloc(nil);
+        let title = NSString::init_str(title, "📷");
+        let _: () = msg_send![button, setTitle: title];
+    }
     
     // Create menu
     let menu = NSMenu::new(nil);

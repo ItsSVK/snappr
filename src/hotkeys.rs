@@ -138,14 +138,21 @@ extern "C" fn hotkey_handler(
             matched_id
         };
         
-        match signature {
-            0x4641 | 0x3333 => {
-                let _ = screenshot::capture_fullscreen();
+        // Handle based on signature first, then fallback to ID
+        // This prevents double-triggering when both signature and ID match
+        if signature != 0 {
+            match signature {
+                0x4641 | 0x3333 => {
+                    let _ = screenshot::capture_fullscreen();
+                }
+                0x4153 => {
+                    let _ = overlay::show_selection_overlay();
+                }
+                _ => {}
             }
-            0x4153 => {
-                let _ = overlay::show_selection_overlay();
-            }
-            _ => match final_id {
+        } else {
+            // Only use ID matching if signature is 0 (GetEventParameter failed)
+            match final_id {
                 1 | 3 => {
                     let _ = screenshot::capture_fullscreen();
                 }
