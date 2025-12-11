@@ -8,7 +8,7 @@ pub fn get_screenshots_dir() -> Result<PathBuf> {
     let home = dirs::home_dir()
         .context("Failed to get home directory")?;
     
-    let screenshots_dir = home.join("Pictures").join("Screenshots").join("Snappr");
+    let screenshots_dir = home.join("Documents").join("Screenshots").join("Snappr");
     
     // Create directory if it doesn't exist
     fs::create_dir_all(&screenshots_dir)

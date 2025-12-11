@@ -27,12 +27,20 @@ mkdir -p "${RESOURCES_DIR}"
 cp "target/release/snappr" "${MACOS_DIR}/snappr"
 chmod +x "${MACOS_DIR}/snappr"
 
+# Strip symbols to reduce bundle size (keeps binary smaller)
+strip "${MACOS_DIR}/snappr" || true
+
 # Copy Info.plist
 cp "resources/Info.plist" "${CONTENTS_DIR}/Info.plist"
 
 # Copy icon if it exists
 if [ -f "resources/icon.png" ]; then
     cp "resources/icon.png" "${RESOURCES_DIR}/icon.png"
+fi
+
+# Copy ScreenCapture.aif sound file if it exists
+if [ -f "resources/ScreenCapture.aif" ]; then
+    cp "resources/ScreenCapture.aif" "${RESOURCES_DIR}/ScreenCapture.aif"
 fi
 
 echo "✅ App bundle created at: ${BUNDLE_DIR}"

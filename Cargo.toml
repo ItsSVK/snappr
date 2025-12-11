@@ -1,6 +1,6 @@
 [package]
 name = "snappr"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [dependencies]
@@ -12,3 +12,11 @@ chrono = "0.4"
 anyhow = "1.0"
 image = "0.24"
 foreign-types = "0.5"
+
+[profile.release]
+# Size-optimized release build
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

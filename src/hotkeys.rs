@@ -8,9 +8,8 @@ use crate::overlay;
 type EventHotKeyRef = *mut c_void;
 type EventHotKeyID = (u32, u32);
 
-const ALT_KEY: u32 = 1 << 11;
-const SHIFT_KEY: u32 = 1 << 9;
-const KEY_3: u32 = 0x14;
+const ALT_KEY: u32 = 1 << 11;  // Option/Alt key modifier
+const SHIFT_KEY: u32 = 1 << 9;  // Shift key modifier
 
 #[link(name = "Carbon", kind = "framework")]
 extern "C" {
@@ -87,20 +86,22 @@ pub unsafe fn register_hotkeys() -> Result<()> {
         
         // Register Alt+Shift+A for fullscreen
         let mut hotkey_ref: EventHotKeyRef = std::ptr::null_mut();
+        // Key code 0x00 is 'A' in Carbon virtual key codes
         if RegisterEventHotKey(0x00, ALT_KEY | SHIFT_KEY, (0x4641, 1), target, 0, &mut hotkey_ref) == 0 {
             HOTKEY_REFS.push((hotkey_ref, 1));
+            eprintln!("Registered Alt+Shift+A for fullscreen screenshot");
+        } else {
+            eprintln!("Failed to register Alt+Shift+A hotkey");
         }
         
         // Register Alt+Shift+S for area selection
         let mut hotkey_ref: EventHotKeyRef = std::ptr::null_mut();
+        // Key code 0x01 is 'S' in Carbon virtual key codes
         if RegisterEventHotKey(0x01, ALT_KEY | SHIFT_KEY, (0x4153, 2), target, 0, &mut hotkey_ref) == 0 {
             HOTKEY_REFS.push((hotkey_ref, 2));
-        }
-        
-        // Register Alt+Shift+3 for fullscreen
-        let mut hotkey_ref: EventHotKeyRef = std::ptr::null_mut();
-        if RegisterEventHotKey(KEY_3, ALT_KEY | SHIFT_KEY, (0x3333, 3), target, 0, &mut hotkey_ref) == 0 {
-            HOTKEY_REFS.push((hotkey_ref, 3));
+            eprintln!("Registered Alt+Shift+S for area selection screenshot");
+        } else {
+            eprintln!("Failed to register Alt+Shift+S hotkey");
         }
     });
     
@@ -142,10 +143,10 @@ extern "C" fn hotkey_handler(
         // This prevents double-triggering when both signature and ID match
         if signature != 0 {
             match signature {
-                0x4641 | 0x3333 => {
+                0x4641 => {  // 'FA' = Alt+Shift+A for fullscreen
                     let _ = screenshot::capture_fullscreen();
                 }
-                0x4153 => {
+                0x4153 => {  // 'AS' = Alt+Shift+S for area selection
                     let _ = overlay::show_selection_overlay();
                 }
                 _ => {}
@@ -153,10 +154,10 @@ extern "C" fn hotkey_handler(
         } else {
             // Only use ID matching if signature is 0 (GetEventParameter failed)
             match final_id {
-                1 | 3 => {
+                1 => {  // Alt+Shift+A for fullscreen
                     let _ = screenshot::capture_fullscreen();
                 }
-                2 => {
+                2 => {  // Alt+Shift+S for area selection
                     let _ = overlay::show_selection_overlay();
                 }
                 _ => {}

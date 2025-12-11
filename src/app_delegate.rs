@@ -9,6 +9,7 @@ use std::path::Path;
 
 use crate::hotkeys;
 use crate::permissions;
+use crate::storage;
 
 /// Create and configure the app delegate
 pub unsafe fn create_app_delegate() -> id {
@@ -37,6 +38,18 @@ unsafe fn get_app_delegate_class() -> &'static Class {
             sel!(quit:),
             quit_app as extern "C" fn(&mut Object, Sel, id),
         );
+
+        // Ensure notifications can show even when app is active
+        decl.add_method(
+            sel!(userNotificationCenter:shouldPresentNotification:),
+            should_present_notification as extern "C" fn(&mut Object, Sel, id, id) -> bool,
+        );
+
+        // Handle notification activation (banner or action button)
+        decl.add_method(
+            sel!(userNotificationCenter:didActivateNotification:),
+            did_activate_notification as extern "C" fn(&mut Object, Sel, id, id),
+        );
         
         // Add ivar for status item
         decl.add_ivar::<id>("statusItem");
@@ -60,6 +73,11 @@ extern "C" fn app_did_finish_launching(this: &mut Object, _sel: Sel, _notificati
             eprintln!("Failed to register hotkeys: {}", e);
         }
         
+        // Set notification center delegate so banners appear even when active
+        let center: id = msg_send![class!(NSUserNotificationCenter), defaultUserNotificationCenter];
+        let delegate_id = this as *mut Object as id;
+        let _: () = msg_send![center, setDelegate: delegate_id];
+
         // Create menu bar item
         create_menu_bar_item(this);
     }
@@ -160,5 +178,38 @@ extern "C" fn quit_app(_this: &mut Object, _sel: Sel, _sender: id) {
     unsafe {
         let app = NSApp();
         let _: () = msg_send![app, terminate: nil];
+    }
+}
+
+/// Always present notifications even when app is active
+extern "C" fn should_present_notification(
+    _this: &mut Object,
+    _sel: Sel,
+    _center: id,
+    _notification: id,
+) -> bool {
+    true
+}
+
+/// Open the screenshots folder when notification is activated
+extern "C" fn did_activate_notification(
+    _this: &mut Object,
+    _sel: Sel,
+    _center: id,
+    _notification: id,
+) {
+    unsafe {
+        match storage::get_screenshots_dir() {
+            Ok(path) => {
+                if let Some(path_str) = path.to_str() {
+                    let workspace: id = msg_send![class!(NSWorkspace), sharedWorkspace];
+                    let ns_path = NSString::alloc(nil).init_str(path_str);
+                    let _: () = msg_send![workspace, openFile: ns_path];
+                }
+            }
+            Err(e) => {
+                eprintln!("Failed to open screenshots folder: {}", e);
+            }
+        }
     }
 }

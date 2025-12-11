@@ -30,7 +30,7 @@ The app focuses on **speed**, **minimal UI**, and **background operation**, prov
 - Auto-start at system login.
 
 ### 4. Image Output
-- Screenshots saved to `~/Pictures/Screenshots/Snappr/`.
+- Screenshots saved to `~/Documents/Screenshots/Snappr/`.
 - PNG format.
 - Timestamped filenames: `Screenshot-YYYYMMDD-HHMMSS.png`.
 - Copy to clipboard using `NSPasteboard`.
@@ -210,7 +210,7 @@ Convert CGImage to NSImage before write.
 ### 7. Saving Pipeline
 
 Directory:  
-`~/Pictures/Screenshots`
+`~/Documents/Screenshots/Snappr`
 
 Filename format:  
 `Screenshot-YYYYMMDD-HHMMSS.png`

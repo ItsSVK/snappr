@@ -6,6 +6,7 @@ mod storage;
 mod permissions;
 mod utils;
 mod overlay;
+mod notification;
 
 use cocoa::appkit::{NSApp, NSApplication, NSApplicationActivationPolicy};
 use cocoa::base::nil;

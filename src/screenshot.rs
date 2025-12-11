@@ -8,6 +8,7 @@ use foreign_types::ForeignType;
 
 use crate::storage;
 use crate::clipboard;
+use crate::notification;
 
 // Store pre-captured screenshot for area selection (captured before overlay is shown)
 // Using a raw pointer since CGImage is not Send/Sync
@@ -26,8 +27,11 @@ pub unsafe fn capture_fullscreen() -> Result<()> {
     ).context("Failed to capture screen")?;
     
     let png_data = cgimage_to_png(&cg_image)?;
-    storage::save_screenshot(&png_data)?;
+    let filepath = storage::save_screenshot(&png_data)?;
     clipboard::copy_image_to_clipboard(&cg_image)?;
+    
+    // Notify user that screenshot was taken
+    notification::notify_screenshot_taken();
     
     Ok(())
 }
@@ -86,6 +90,9 @@ pub unsafe fn capture_area(x: f64, y: f64, width: f64, height: f64) -> Result<()
     let png_data = cgimage_to_png(&cropped_image)?;
     storage::save_screenshot(&png_data)?;
     clipboard::copy_image_to_clipboard(&cropped_image)?;
+    
+    // Notify user that screenshot was taken
+    notification::notify_screenshot_taken();
     
     Ok(())
 }

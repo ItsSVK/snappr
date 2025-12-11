@@ -4,11 +4,11 @@ A **lightweight, native macOS screenshot utility** written in Rust that provides
 
 ## Features
 
-- **Fullscreen Screenshot** (`Cmd+Shift+3`) - Capture the entire screen
-- **Area Selection Screenshot** (`Cmd+Shift+4`) - Select and capture a specific area
+- **Fullscreen Screenshot** (`Alt+Shift+A`) - Capture the entire screen
+- **Area Selection Screenshot** (`Alt+Shift+S`) - Select and capture a specific area
 - **Background Operation** - Runs silently with menu bar icon only
-- **Automatic Save** - Screenshots saved to `~/Pictures/Screenshots/Snappr/`
-- **Clipboard Integration** - Screenshots automatically copied to clipboard
+- **Automatic Save** - Screenshots saved to `~/Documents/Screenshots/Snappr/`
+- **Clipboard Integration** - Screenshots automatically copied to the clipboard
 - **Retina Display Support** - High-resolution capture on Retina displays
 - **Fast Performance** - Native Rust implementation with minimal overhead
 
@@ -22,11 +22,13 @@ A **lightweight, native macOS screenshot utility** written in Rust that provides
 ### From Source
 
 1. **Install Rust** (if not already installed):
+
    ```bash
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
    ```
 
 2. **Clone and build**:
+
    ```bash
    git clone <repository-url>
    cd snappr
@@ -34,6 +36,7 @@ A **lightweight, native macOS screenshot utility** written in Rust that provides
    ```
 
 3. **Install to Applications**:
+
    ```bash
    cp -r target/release/Snappr.app /Applications/
    ```
@@ -47,20 +50,23 @@ A **lightweight, native macOS screenshot utility** written in Rust that provides
 
 ### Taking Screenshots
 
-- **Fullscreen**: Press `Cmd+Shift+3`
-  - Captures the entire screen
-  - Saves to `~/Pictures/Screenshots/Snappr/Screenshot-YYYYMMDD-HHMMSS.png`
-  - Copies to clipboard
+- **Fullscreen**: Press `Alt+Shift+A`
 
-- **Area Selection**: Press `Cmd+Shift+4`
+  - Captures the entire screen
+  - Saves to `~/Documents/Screenshots/Snappr/Screenshot-YYYYMMDD-HHMMSS.png`
+  - Copies the screenshot to the clipboard
+
+- **Area Selection**: Press `Alt+Shift+S`
   - Displays transparent overlay
   - Click and drag to select area
   - Release to capture
-  - Saves and copies to clipboard
+  - Saves to `~/Documents/Screenshots/Snappr/Screenshot-YYYYMMDD-HHMMSS.png`
+  - Copies the screenshot to the clipboard
 
 ### Menu Bar
 
 Click the 📸 icon in the menu bar to:
+
 - View app version
 - Quit the application
 
@@ -84,6 +90,7 @@ launchctl load ~/Library/LaunchAgents/com.snappr.agent.plist
 ```
 
 To disable auto-launch:
+
 ```bash
 launchctl unload ~/Library/LaunchAgents/com.snappr.agent.plist
 ```
