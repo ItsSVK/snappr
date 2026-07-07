@@ -4,8 +4,8 @@ A **lightweight, native macOS screenshot utility** written in Rust that provides
 
 ## Features
 
-- **Fullscreen Screenshot** (`Alt+Shift+A`) - Capture the entire screen
-- **Area Selection Screenshot** (`Alt+Shift+S`) - Select and capture a specific area
+- **Fullscreen Screenshot** (`Option+Shift+A`) - Capture the entire screen
+- **Area Selection Screenshot** (`Option+Shift+S`) - Select and capture a specific area
 - **Background Operation** - Runs silently with menu bar icon only
 - **Automatic Save** - Screenshots saved to `~/Documents/Screenshots/Snappr/`
 - **Clipboard Integration** - Screenshots automatically copied to the clipboard
@@ -50,13 +50,13 @@ A **lightweight, native macOS screenshot utility** written in Rust that provides
 
 ### Taking Screenshots
 
-- **Fullscreen**: Press `Alt+Shift+A`
+- **Fullscreen**: Press `Option+Shift+A`
 
   - Captures the entire screen
   - Saves to `~/Documents/Screenshots/Snappr/Screenshot-YYYYMMDD-HHMMSS.png`
   - Copies the screenshot to the clipboard
 
-- **Area Selection**: Press `Alt+Shift+S`
+- **Area Selection**: Press `Option+Shift+S`
   - Displays transparent overlay
   - Click and drag to select area
   - Release to capture
