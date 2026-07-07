@@ -123,19 +123,21 @@ extern "C" fn mouse_up(this: &mut Object, _sel: Sel, event: id) {
             
             // Only capture if there's a meaningful selection (at least 5x5 pixels)
             if width > 5.0 && height > 5.0 {
-                // Get screen height for coordinate conversion
-                let screen: id = cocoa::appkit::NSScreen::mainScreen(nil);
-                let screen_frame: NSRect = msg_send![screen, frame];
-                
+                // Use the overlay window's own frame for the coordinate flip - it exactly
+                // covers the target screen, so this is correct on any display, not just
+                // the main one (unlike looking up NSScreen::mainScreen here).
+                let window_frame: NSRect = msg_send![window, frame];
+
                 // Convert coordinates (macOS has origin at bottom-left)
-                let screen_y = screen_frame.size.height - y - height;
-                
+                let screen_y = window_frame.size.height - y - height;
+
                 let _: () = msg_send![window, orderOut: nil];
                 let _: () = msg_send![window, close];
                 window::mark_overlay_inactive();
-                
+
                 if let Err(e) = screenshot::capture_area(x, screen_y, width, height) {
                     eprintln!("Failed to capture area: {}", e);
+                    crate::notification::show_error_alert(&format!("Couldn't capture screenshot:\n{}", e));
                 }
             } else {
                 let _: () = msg_send![window, orderOut: nil];

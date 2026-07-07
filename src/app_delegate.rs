@@ -144,7 +144,8 @@ unsafe fn create_menu_bar_item(delegate: &mut Object) {
     
     // Add "About" item
     let about_title = NSString::alloc(nil);
-    let about_title = NSString::init_str(about_title, "Snappr v0.1.0");
+    let version_string = format!("Snappr v{}", env!("CARGO_PKG_VERSION"));
+    let about_title = NSString::init_str(about_title, &version_string);
     let about_item = NSMenuItem::new(nil);
     let _: () = msg_send![about_item, setTitle: about_title];
     menu.addItem_(about_item);

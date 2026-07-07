@@ -36,11 +36,14 @@ pub unsafe fn capture_fullscreen() -> Result<()> {
     Ok(())
 }
 
-/// Pre-capture the screen before showing overlay (to avoid capturing the overlay itself)
-pub unsafe fn pre_capture_screen() -> Result<()> {
-    let display = get_display_with_cursor();
+/// Pre-capture the screen before showing overlay (to avoid capturing the overlay itself).
+///
+/// Takes the display explicitly so the caller can reuse the exact same display for the
+/// overlay window - otherwise the overlay could show on a different screen than the one
+/// that was captured if the display was looked up independently in each place.
+pub unsafe fn pre_capture_screen(display: &CGDisplay) -> Result<()> {
     let bounds = display.bounds();
-    
+
     let full_image = CGDisplay::screenshot(
         bounds,
         core_graphics::display::kCGWindowListOptionOnScreenOnly,
@@ -147,7 +150,7 @@ fn get_display_scale_factor() -> f64 {
 }
 
 /// Get the display where the mouse cursor is currently located
-unsafe fn get_display_with_cursor() -> CGDisplay {
+pub(crate) unsafe fn get_display_with_cursor() -> CGDisplay {
     // Get mouse cursor location
     extern "C" {
         fn CGEventCreate(source: *mut std::ffi::c_void) -> *mut std::ffi::c_void;

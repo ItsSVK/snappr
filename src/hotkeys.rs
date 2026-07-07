@@ -4,6 +4,8 @@ use anyhow::Result;
 
 use crate::screenshot;
 use crate::overlay;
+use crate::notification;
+use crate::permissions;
 
 type EventHotKeyRef = *mut c_void;
 type EventHotKeyID = (u32, u32);
@@ -143,28 +145,53 @@ extern "C" fn hotkey_handler(
         // This prevents double-triggering when both signature and ID match
         if signature != 0 {
             match signature {
-                0x4641 => {  // 'FA' = Alt+Shift+A for fullscreen
-                    let _ = screenshot::capture_fullscreen();
-                }
-                0x4153 => {  // 'AS' = Alt+Shift+S for area selection
-                    let _ = overlay::show_selection_overlay();
-                }
+                0x4641 => trigger_fullscreen_capture(),  // 'FA' = Alt+Shift+A for fullscreen
+                0x4153 => trigger_area_selection(),      // 'AS' = Alt+Shift+S for area selection
                 _ => {}
             }
         } else {
             // Only use ID matching if signature is 0 (GetEventParameter failed)
             match final_id {
-                1 => {  // Alt+Shift+A for fullscreen
-                    let _ = screenshot::capture_fullscreen();
-                }
-                2 => {  // Alt+Shift+S for area selection
-                    let _ = overlay::show_selection_overlay();
-                }
+                1 => trigger_fullscreen_capture(),  // Alt+Shift+A for fullscreen
+                2 => trigger_area_selection(),      // Alt+Shift+S for area selection
                 _ => {}
             }
         }
     }
     0
+}
+
+/// Capture the fullscreen screenshot, surfacing failures with a visible alert
+unsafe fn trigger_fullscreen_capture() {
+    if !ensure_screen_recording_permission() {
+        return;
+    }
+    if let Err(e) = screenshot::capture_fullscreen() {
+        eprintln!("Failed to capture fullscreen: {}", e);
+        notification::show_error_alert(&format!("Couldn't capture screenshot:\n{}", e));
+    }
+}
+
+/// Start the area-selection overlay, surfacing failures with a visible alert
+unsafe fn trigger_area_selection() {
+    if !ensure_screen_recording_permission() {
+        return;
+    }
+    if let Err(e) = overlay::show_selection_overlay() {
+        eprintln!("Failed to start area selection: {}", e);
+        notification::show_error_alert(&format!("Couldn't start area selection:\n{}", e));
+    }
+}
+
+/// Verify screen recording permission before capturing. Without this, a capture with
+/// missing permission "succeeds" but silently returns desktop-only content (no other apps'
+/// windows) - checking up front turns that into a clear prompt instead.
+unsafe fn ensure_screen_recording_permission() -> bool {
+    if permissions::check_screen_recording_permission() {
+        return true;
+    }
+    let _ = permissions::request_screen_recording_permission();
+    false
 }
 
 /// Extract hotkey signature and ID from Carbon event

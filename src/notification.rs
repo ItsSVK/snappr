@@ -111,3 +111,21 @@ pub unsafe fn notify_screenshot_taken() {
     }
 }
 
+/// Show a native alert dialog with an error message.
+///
+/// eprintln! output is invisible once Snappr is launched as a packaged .app (no attached
+/// terminal), so failures on the capture path need a visible fallback or the user just sees
+/// nothing happen.
+pub unsafe fn show_error_alert(message: &str) {
+    let alert: id = msg_send![class!(NSAlert), alloc];
+    let alert: id = msg_send![alert, init];
+
+    let title = NSString::alloc(nil).init_str("Snappr");
+    let _: () = msg_send![alert, setMessageText: title];
+
+    let text = NSString::alloc(nil).init_str(message);
+    let _: () = msg_send![alert, setInformativeText: text];
+
+    let _: i64 = msg_send![alert, runModal];
+}
+
